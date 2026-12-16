@@ -317,12 +317,16 @@ export function explain(v, names = v.players) {
         if (num(c))
           counts.set(val(c), [...(counts.get(val(c)) || []), names[i]]);
       });
-      for (const [n, who] of counts)
-        if (who.length > 1)
-          add(
-            "중복 탈락",
-            `${who.join(", ")} 님이 낸 ${n} 카드가 ${who.length}장이라 모두 빠져요.`,
-          );
+      const ranked = [...counts].sort(([x], [y]) =>
+        waves.length ? x - y : y - x,
+      );
+      for (const [n, who] of ranked) {
+        if (who.length === 1) break;
+        add(
+          "중복 탈락",
+          `${who.join(", ")} 님이 낸 ${n} 카드가 ${who.length}장이라 모두 빠져요.`,
+        );
+      }
       if (lead < 0)
         add(
           "무효판",
@@ -330,13 +334,12 @@ export function explain(v, names = v.players) {
             (sharks.length ? " 상어도 가로챌 승리가 없어요." : ""),
         );
       else {
-        const unique = [...counts]
-          .filter(([, who]) => who.length === 1)
-          .map(([n]) => n)
-          .sort((x, y) => x - y);
+        const rank = waves.length ? "작은" : "큰";
+        const remaining = ranked[0][0] === val(b[lead]) ? "" : "남은 숫자 중 ";
+        const outcome = sharks.length ? "앞서요." : "승리했어요.";
         add(
-          "숫자 비교",
-          `${unique.length === 1 ? "하나만 나온 숫자는 " + val(b[lead]) + "뿐이에요." : unique.join(" · ") + " 중 가장 " + (waves.length ? "작은 " : "큰 ") + val(b[lead]) + " 카드가 남았어요."} ${names[lead]} 님의 ${fish(b[lead])} 카드가 앞서요.`,
+          sharks.length ? "숫자 비교" : "승리",
+          `${remaining}가장 ${rank} ${val(b[lead])} 카드는 ${names[lead]} 님의 ${fish(b[lead])} 한 장뿐이라 ${outcome}`,
         );
       }
     }

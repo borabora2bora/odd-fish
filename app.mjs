@@ -7,7 +7,7 @@ import {
   label,
   val,
   num,
-} from "./game.mjs?recap=1";
+} from "./game.mjs?recap=2";
 import { connect, valid } from "./net.mjs?recap=1";
 const $ = (q) => document.querySelector(q),
   app = $("main");
