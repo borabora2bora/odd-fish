@@ -482,3 +482,124 @@ h3 {
   background: #83efcd12;
   border-color: #83efcd66;
 }
+.card.shark strong {
+  align-self: center;
+  font-size: 1em;
+  letter-spacing: 0;
+  border-radius: 20px;
+  padding: 0.2em 0.65em;
+  background: var(--ink);
+  color: var(--paper);
+}
+.shark.c {
+  --ink: #bc3729;
+  color: var(--ink);
+}
+.shark.d {
+  --ink: #91fff3;
+  color: var(--ink);
+}
+.shark.b {
+  --ink: #fff4dc;
+  --paper: #090a0d;
+  color: var(--ink);
+}
+.shark.unknown {
+  --paper: #4d6073;
+  --ink: white;
+  color: white;
+  background: repeating-linear-gradient(
+    135deg,
+    #4d6073,
+    #4d6073 6px,
+    #425568 6px,
+    #425568 12px
+  );
+}
+.card.shark b {
+  font-size: 1em;
+}
+.awards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 0 auto 18px;
+  padding: 12px;
+  color: #ffda80;
+  border: 1px solid #f4bb55aa;
+  background: linear-gradient(105deg, #473419, #281f16);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.awards span {
+  font-weight: bold;
+  color: #fffaee;
+  font-size: 1.15em;
+}
+.awards b,
+.gain {
+  background: #ffd461;
+  color: #362109;
+  border-radius: 20px;
+  display: inline-block;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.awards.draw {
+  color: #c5dee8;
+  background: #123143;
+  border-color: #ffffff33;
+}
+.seat.win {
+  color: #ffdb77;
+  font-weight: bold;
+}
+.win .card {
+  outline: 3px solid #ffd461;
+  box-shadow: 0 0 20px #ffd46166;
+}
+.total {
+  font-size: 0.9em;
+  color: #c7e3ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.gain {
+  font-size: 1.2em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat .shark:not(.unknown) {
+    animation: turn 0.4s ease-out;
+  }
+  .awards,
+  .gain {
+    animation: reward 0.42s ease-out;
+  }
+  @keyframes turn {
+    from {
+      transform: rotateY(90deg);
+    }
+    to {
+      transform: rotateY(0);
+    }
+  }
+  @keyframes reward {
+    0% {
+      opacity: 0;
+      transform: translateY(6px) scale(0.92);
+    }
+    70% {
+      transform: scale(1.025);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

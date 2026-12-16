@@ -15,7 +15,7 @@ $("#rules").onclick = () =>
 <p>산호는 크림색, 심연은 남색이에요. 같은 숫자는 제외하고 가장 큰 숫자가 1점을 얻어요. 돌멩이는 0이에요.</p>
 <p>🐙 문어는 공개 후 손에 있는 숫자로 변신해요. 두 마리면 가위바위보에서 진 쪽이 먼저 변신합니다.</p>
 <p>🌊 해일은 다른 해일·고래·변신 문어가 있으면 2점, 없으면 가장 작은 단독 숫자가 이겨요. 고래는 돌멩이와 해일이 없으면 2점을 얻어요.</p>
-<p>🦈 상어는 마지막에 색을 공개해 같은 색의 승리를 3점으로 빼앗아요. 문어·해일·상어 중 한 종류가 셋 나오면 모든 판정에 앞서 나머지 플레이어가 각 5점을 받아요.</p>
+<p>🦈 내 손패에서는 상어의 색을 볼 수 있어요. 모두 제출하면 상어는 색을 숨긴 채 나오고, 마지막에 색을 공개해 같은 색의 승리를 3점으로 빼앗아요. 문어·해일·상어 중 한 종류가 셋 나오면 모든 판정에 앞서 나머지 플레이어가 각 5점을 받아요.</p>
 <p>무효판은 다음 생일이 가장 가까운 사람부터 입장순으로 왼쪽 사람의 손패에서 한 장씩 뽑아요. 3번째 판에는 생략해요.</p>
 <a href="rules.pdf" target="_blank">전체 룰카드와 판정 예시 보기 ↗</a>`);
 function card(c) {
@@ -32,7 +32,10 @@ function card(c) {
       : "✦";
   let suit =
     c === "s" ? "비공개" : { c: "산호", d: "심연", b: "검정" }[color(c)];
-  return `<span class="card ${color(c) || "b"}" aria-label="${suit} ${mark} ${label(c)}"><strong>${mark}</strong><svg><use href="#${icon}"/></svg><b>${label(c)}</b></span>`;
+  const shark = k === "s";
+  const face = c === "s" ? "unknown" : color(c);
+  if (shark) mark = c === "s" ? "?" : suit;
+  return `<span class="card ${face}${shark ? " shark" : ""}" aria-label="${suit} ${shark ? "" : mark} ${label(c)}"><strong>${mark}</strong><svg><use href="#${icon}"/></svg><b>${label(c)}</b></span>`;
 }
 function home() {
   app.innerHTML = `<div class="home"><section class="hero"><h1>ODD <span>FISH</span></h1><p>무리에 섞이면 삼켜진다. 홀로 헤엄쳐라!</p>
@@ -118,7 +121,25 @@ function practice(p) {
   };
   session.send("start");
 }
-function render(v, solo = false) {
+let revealTimer;
+function render(v, solo = false, revealed = false) {
+  clearTimeout(revealTimer);
+  // Show the same face-down shark even if no octopus needed a turn.
+  if (
+    !revealed &&
+    v.phase === "result" &&
+    v.cards.some((c) => c.startsWith("s"))
+  ) {
+    const finalView = v;
+    revealTimer = setTimeout(() => render(finalView, solo, true), 1600);
+    v = {
+      ...v,
+      phase: "reveal",
+      result: null,
+      cards: v.cards.map((c) => (c.startsWith("s") ? "s" : c)),
+      scores: v.scores.map((score, j) => score - v.result.points[j]),
+    };
+  }
   let { players, i, phase, queue, result: r, scores } = v,
     host = i === 0;
   let names = players.map(
@@ -160,14 +181,35 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
           ? queue[0] === i
             ? "문어를 바꿀 숫자를 고르세요"
             : names[queue[0]] + " 님이 문어 변신 중"
-          : r.why;
+          : phase === "reveal"
+            ? "잠시 후 상어 색을 공개합니다"
+            : r.why;
     if (r && !r.points.some(Boolean))
       msg =
         "무효판 · " +
         (r.start == null ? "해류 없음" : names[r.start] + "부터 해류 적용");
+    const awards = names.flatMap((name, j) =>
+      r?.points[j] ? [`<span>${name} <b>+${r.points[j]}점</b></span>`] : [],
+    );
+    const summary = !r
+      ? ""
+      : `<div role="status" class="awards ${awards.length ? "" : "draw"}"><strong>${awards.length ? "★ 이번 판 득점" : "무효판 · 득점 없음"}</strong>${awards.join("")}</div>`;
+    const seats = names.map((n, j) => {
+      const gain = r?.points[j];
+      const note = v.blocked.includes(j)
+        ? "뒤집힌 문어"
+        : v.changes[j]
+          ? "문어 변신"
+          : "";
+      return `<div class="seat ${gain ? "win" : ""}"><div>${n}</div>
+        ${card(v.changes[j] || v.cards[j])}
+        <div class="total">${gain ? `<b class="gain">+${gain}점</b>` : ""}누적 ${scores[j]}점</div>
+        ${note ? `<small>${note}</small>` : ""}</div>`;
+    });
     app.innerHTML =
       bar +
-      `<div class="table">${names.map((n, j) => `<div class="seat ${r?.points[j] ? "win" : ""}"><div>${n}</div>${card(v.changes[j] || v.cards[j])}<div>${scores[j]}점 ${r?.points[j] ? "+" + r.points[j] : ""}</div><small>${v.blocked.includes(j) ? "뒤집힌 문어" : v.changes[j] ? "문어 변신" : ""}</small></div>`).join("")}</div>
+      summary +
+      `<div class="table">${seats.join("")}</div>
 <section class="center"><h3 class="accent">${msg}</h3>${v.round > 5 ? "우승 후보 " + v.eligible.map((j) => names[j]).join(", ") + "<br>" : ""}${r ? action("next", v.turn === 3 ? (v.round >= 5 ? "최종 점수 확인" : "다음 라운드") : "다음 판") : ""}</section>
 <h3>내 손패 <small>${v.hand.length}장</small></h3><div class="hand">${v.hand.map((c) => `<button data-m="${c}" ${v.allowed.includes(c) ? "" : "disabled"}>${card(c)}</button>`).join("")}</div>`;
   }
