@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>ODD FISH 설정</title
+  ><link rel="stylesheet" href="style.css" />
+  <main
+    class="center panel"
+    style="text-align: left; line-height: 1.8; overflow-wrap: anywhere"
+  >
+    <h2>온라인 게임 설정</h2>
+    <p>운영자가 한 번 설정하면 참가자는 초대 링크만 열면 됩니다.</p>
+    <ol>
+      <li>
+        <a href="https://console.firebase.google.com/">Firebase 콘솔</a>에서 새
+        프로젝트를 만드세요. Spark 무료 요금제를 유지하고 결제 계정을 연결하지
+        마세요. Google Analytics는 선택 사항입니다.
+      </li>
+      <li>
+        Authentication → 시작하기 → 로그인 방법에서 익명을 사용 설정합니다.
+      </li>
+      <li>
+        Realtime Database → 데이터베이스 만들기에서 싱가포르 등 가까운 리전을
+        선택하고 잠금 모드로 시작하세요. 규칙 탭에 배포 파일의
+        <code>database.rules.json</code> 내용을 붙여넣고 게시하세요.
+      </li>
+      <li>
+        프로젝트 설정 → 일반 → 내 앱에서 웹 앱(&lt;/&gt;)을 추가하세요.
+        Hosting은 선택하지 않아도 됩니다. SDK 설정에서 firebaseConfig 객체를
+        복사합니다. databaseURL이 없다면 방금 만든 Realtime Database의 주소를
+        추가합니다.
+      </li>
+      <li>
+        배포 파일의 <code>public/config.js</code>에 있는 null을 설정 객체로
+        교체하세요. 웹 앱용 공개 설정만 사용하고 비밀 키는 넣지 마세요.
+      </li>
+      <li>
+        GitHub Pages 배포는 README의 절차를 따르세요. Authentication → 설정 →
+        승인된 도메인에 borabora2bora.github.io를 추가합니다.
+      </li>
+      <li>
+        배포된 사이트에서 방을 만들고 서로 다른 세 브라우저 프로필로 접속해
+        보세요. 같은 프로필의 탭은 한 사람으로 인식합니다.
+      </li>
+    </ol>
+    <p>
+      무료 사용량은 Firebase 콘솔에서 확인하세요. 무료 한도 내 운영을 위해
+      방장은 종료 시 방 종료 버튼으로 데이터를 지워 주세요.
+    </p>
+    <a href="./">게임으로</a>
+  </main>
+</html>

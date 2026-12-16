@@ -1,0 +1,204 @@
+import { room, act, view, legal, color, label, val, num } from "./game.mjs";
+import { connect, valid } from "./net.mjs";
+const $ = (q) => document.querySelector(q),
+  app = $("main");
+let session,
+  code = new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
+if (!/^[A-Z2-9]{7}$/.test(code)) code = "";
+function modal(html) {
+  $("article").innerHTML = html;
+  $("dialog").showModal();
+}
+$("#dismiss").onclick = () => $("dialog").close();
+$("#rules").onclick = () =>
+  modal(`<h2>게임 방법</h2><p>5장씩 받고 매 라운드 3판을 진행해요. 5라운드 후 가장 높은 점수가 승리합니다. 동점이면 모두 한 라운드를 더 치르고 동점자끼리 비교해요.</p>
+<p>산호는 크림색, 심연은 남색이에요. 같은 숫자는 제외하고 가장 큰 숫자가 1점을 얻어요. 돌멩이는 0이에요.</p>
+<p>🐙 문어는 공개 후 손에 있는 숫자로 변신해요. 두 마리면 가위바위보에서 진 쪽이 먼저 변신합니다.</p>
+<p>🌊 해일은 다른 해일·고래·변신 문어가 있으면 2점, 없으면 가장 작은 단독 숫자가 이겨요. 고래는 돌멩이와 해일이 없으면 2점을 얻어요.</p>
+<p>🦈 상어는 마지막에 색을 공개해 같은 색의 승리를 3점으로 빼앗아요. 문어·해일·상어 중 한 종류가 셋 나오면 모든 판정에 앞서 나머지 플레이어가 각 5점을 받아요.</p>
+<p>무효판은 다음 생일이 가장 가까운 사람부터 입장순으로 왼쪽 사람의 손패에서 한 장씩 뽑아요. 3번째 판에는 생략해요.</p>
+<a href="rules.pdf" target="_blank">전체 룰카드와 판정 예시 보기 ↗</a>`);
+function card(c) {
+  if (!c || c === "?")
+    return '<div class="slot">' + (c ? "✓ 제출 완료" : "선택 중") + "</div>";
+  let k = c[0],
+    icon =
+      { s: "shark", o: "oct", t: "wave", w: "whale" }[k] ||
+      (val(c) ? "fish" : "stone");
+  let mark = num(c)
+    ? val(c)
+    : "ot".includes(k)
+      ? ["주먹", "가위", "보"][c[1]]
+      : "✦";
+  let suit =
+    c === "s" ? "비공개" : { c: "산호", d: "심연", b: "검정" }[color(c)];
+  return `<span class="card ${color(c) || "b"}" aria-label="${suit} ${mark} ${label(c)}"><strong>${mark}</strong><svg><use href="#${icon}"/></svg><b>${label(c)}</b></span>`;
+}
+function home() {
+  app.innerHTML = `<div class="home"><section class="hero"><h1>ODD <span>FISH</span></h1><p>무리에 섞이면 삼켜진다. 홀로 헤엄쳐라!</p>
+<div class="fan">${card("c7") + card("o0") + card("d9")}</div><div class="meta">3–6명　·　약 20분　·　5라운드</div></section>
+<form class="panel"><h2>게임 시작</h2><nav><button type="button" id="create">방 만들기</button><button type="button" id="join">방 참가</button></nav>
+<label>닉네임<input id="nick" maxlength="12" placeholder="이름을 입력하세요" autocomplete="nickname" required></label>
+<label>생일 <small>· 해류 순서 결정</small><input id="birth" inputmode="numeric" maxlength="4" placeholder="월일 4자리 (예시 0315)" required></label>
+<label id="invite">방 코드<input id="code" maxlength="7" placeholder="7자리 코드" value="${code}"></label>
+<button class="primary" id="go"></button><button id="practice" type="button">혼자 연습하기</button></form></div>`;
+  let joining;
+  function tab(j) {
+    joining = j;
+    $("#join").className = j ? "on" : "";
+    $("#create").className = j ? "" : "on";
+    $("#invite").hidden = !j;
+    $("#go").textContent = j ? "방 참가하기　→" : "방 만들기　→";
+  }
+  tab(!!code);
+  let last = localStorage.getItem("odd-room");
+  if (!code && /^[A-Z2-9]{7}$/.test(last))
+    $("form").insertAdjacentHTML(
+      "beforeend",
+      '<p style="text-align:center"><a href="?room=' +
+        last +
+        '">최근 방 다시 열기 · ' +
+        last +
+        "</a></p>",
+    );
+  $("#join").onclick = () => tab(true);
+  $("#create").onclick = () => tab(false);
+  $("#practice").onclick = () =>
+    practice({
+      id: "me",
+      name: $("#nick").value.trim() || "플레이어",
+      birth: valid($("#birth").value) ? $("#birth").value : "0101",
+    });
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    let profile = { name: $("#nick").value.trim(), birth: $("#birth").value };
+    if (!profile.name || !valid(profile.birth))
+      return modal("이름과 실제 월일 4자리를 입력하세요.");
+    code = joining ? $("#code").value.trim().toUpperCase() : "";
+    if (joining && !/^[A-Z2-9]{7}$/.test(code))
+      return modal("방 코드를 확인해 주세요.");
+    online(profile);
+  };
+}
+function fail(e) {
+  modal(
+    `<h2>연결 확인</h2><p id="error"></p><a href="./">처음으로</a> · <a href="setup.html" target="_blank">설정 안내</a>`,
+  );
+  $("#error").textContent = e.message;
+}
+async function online(p) {
+  app.innerHTML =
+    '<p class="center">방장과 연결 중… <a href="./">돌아가기</a></p>';
+  try {
+    session = await connect(
+      code,
+      p,
+      (v, c) => {
+        code = c;
+        history.replaceState(null, "", "?room=" + c);
+        sessionStorage.setItem("odd-" + c, JSON.stringify(p));
+        localStorage.setItem("odd-room", c);
+        render(v);
+      },
+      fail,
+    );
+  } catch (e) {
+    home();
+    fail(e);
+  }
+}
+function practice(p) {
+  let s = room(p);
+  for (let name of ["해초", "진주", "파도"])
+    act(s, { id: name, name, birth: "0601" }, "join");
+  session = {
+    send(m) {
+      if (!act(s, p, m)) return;
+      for (;;) {
+        let bot = s.players.find((q, i) => i && legal(s, i).length);
+        if (!bot) break;
+        let options = legal(s, s.players.indexOf(bot));
+        act(s, bot, options[Math.floor(Math.random() * options.length)]);
+      }
+      render(view(s, "me"), true);
+    },
+  };
+  session.send("start");
+}
+function render(v, solo = false) {
+  let { players, i, phase, queue, result: r, scores } = v,
+    host = i === 0;
+  let names = players.map(
+    (name, j) =>
+      name.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
+      (j == i ? " (나)" : ""),
+  );
+  let bar = `<div class="bar"><b>${solo ? "연습 모드" : code}　${v.round ? "R " + v.round + (v.round > 5 ? " 연장" : " / 5") + "　·　" + v.turn + " / 3판" : ""}</b><button id="exit">${host && !solo ? "방 종료" : "나가기"}</button></div>`;
+  let action = (m, t) =>
+    host
+      ? `<button class="primary" data-m="${m}">${t}</button>`
+      : "방장을 기다리는 중…";
+  if (phase === "lobby") {
+    app.innerHTML =
+      bar +
+      `<section class="panel center"><small>초대 코드</small><h2 class="code">${code}</h2><button id="copy">초대 링크 복사</button><h3>참가자 ${names.length} / 6</h3>${names.map((n, j) => "<p>" + n + (j ? "" : " · 방장") + "</p>").join("")}<p>방장은 게임이 끝날 때까지 이 창을 열어 두세요.</p>${names.length >= 3 ? action("start", "게임 시작") : "3명 이상 모이면 시작할 수 있어요."}</section>`;
+    $("#copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        $("#copy").textContent = "복사 완료";
+      } catch {
+        prompt("초대 링크", location.href);
+      }
+    };
+  } else if (phase === "end") {
+    app.innerHTML =
+      bar +
+      `<section class="panel center"><h2>🏆 ${names[v.eligible[0]]} 우승!</h2>${names.map((name, j) => "<p>" + name + "　" + scores[j] + "점</p>").join("")}${action("start", "한 게임 더")}</section>`;
+  } else {
+    let msg =
+      phase === "play"
+        ? v.cards[i]
+          ? "제출 완료 · 다른 사람을 기다려요"
+          : "낼 카드를 선택하세요"
+        : phase === "change"
+          ? queue[0] === i
+            ? "문어를 바꿀 숫자를 고르세요"
+            : names[queue[0]] + " 님이 문어 변신 중"
+          : r.why;
+    if (r && !r.points.some(Boolean))
+      msg =
+        "무효판 · " +
+        (r.start == null ? "해류 없음" : names[r.start] + "부터 해류 적용");
+    app.innerHTML =
+      bar +
+      `<div class="table">${names.map((n, j) => `<div class="seat ${r?.points[j] ? "win" : ""}"><div>${n}</div>${card(v.changes[j] || v.cards[j])}<div>${scores[j]}점 ${r?.points[j] ? "+" + r.points[j] : ""}</div><small>${v.blocked.includes(j) ? "뒤집힌 문어" : v.changes[j] ? "문어 변신" : ""}</small></div>`).join("")}</div>
+<section class="center"><h3 class="accent">${msg}</h3>${v.round > 5 ? "우승 후보 " + v.eligible.map((j) => names[j]).join(", ") + "<br>" : ""}${r ? action("next", v.turn === 3 ? (v.round >= 5 ? "최종 점수 확인" : "다음 라운드") : "다음 판") : ""}</section>
+<h3>내 손패 <small>${v.hand.length}장</small></h3><div class="hand">${v.hand.map((c) => `<button data-m="${c}" ${v.allowed.includes(c) ? "" : "disabled"}>${card(c)}</button>`).join("")}</div>`;
+  }
+  $("#exit").onclick = async () => {
+    if (
+      !solo &&
+      host &&
+      !confirm("모두의 게임을 종료하고 방 데이터를 삭제할까요?")
+    )
+      return;
+    if (
+      !solo &&
+      !host &&
+      phase !== "lobby" &&
+      !confirm(
+        "게임 중에는 자리가 유지됩니다. 같은 브라우저에서 초대 링크로 다시 접속하세요.",
+      )
+    )
+      return;
+    await session.close?.(host);
+    if (!solo && host) localStorage.removeItem("odd-room");
+    location.href = "./";
+  };
+  app
+    .querySelectorAll("[data-m]")
+    .forEach((b) => (b.onclick = () => session.send(b.dataset.m)));
+}
+let saved = code && sessionStorage.getItem("odd-" + code);
+if (saved) online(JSON.parse(saved));
+else home();

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ODD FISH · 오드피쉬</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <svg
+      style="position: absolute; width: 0; height: 0"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <symbol id="fish" viewBox="0 0 160 120">
+          <path
+            fill="currentColor"
+            d="M41 60Q51 8 124 45L153 19 146 57 156 89 122 74Q65 107 30 69L48 64 27 60Q32 49 54 39L73 16 104 35Z"
+          />
+          <path
+            d="M80 42q-11 16 0 34M92 43q-11 16 0 31M104 47q-9 12 0 22"
+            stroke="var(--paper)"
+            stroke-width="6"
+            fill="none"
+          />
+          <circle cx="55" cy="52" r="6" fill="var(--paper)" />
+        </symbol>
+        <symbol id="oct" viewBox="0 0 160 120">
+          <g
+            stroke="currentColor"
+            stroke-width="10"
+            stroke-linecap="round"
+            fill="none"
+          >
+            <path
+              d="M63 62Q25 101 16 63M65 65Q31 125 23 89M72 66Q54 123 45 107M78 65Q71 109 80 105M88 65Q98 124 108 104M94 61Q130 119 137 83M98 57Q145 99 145 54"
+            />
+          </g>
+          <ellipse cx="80" cy="42" rx="35" ry="37" fill="currentColor" />
+          <g fill="var(--paper)">
+            <circle cx="64" cy="48" r="6" />
+            <circle cx="96" cy="48" r="6" />
+          </g>
+        </symbol>
+        <symbol id="whale" viewBox="0 0 160 120">
+          <path
+            fill="currentColor"
+            d="M6 69C6 24 73 19 101 54Q137 83 138 35Q117 35 109 9Q131 9 140 24Q145 8 160 4Q160 24 146 35C150 130 15 126 7 77Q55 86 68 64Q43 79 6 69"
+          />
+          <circle cx="38" cy="55" r="5" fill="var(--paper)" />
+          <path
+            fill="currentColor"
+            d="M59 77Q70 111 99 115L85 73M60 27Q38 5 51 4Q60 4 60 27M65 27Q70 0 82 8Z"
+          />
+        </symbol>
+        <symbol id="shark" viewBox="0 0 160 120">
+          <path
+            fill="currentColor"
+            d="M4 64Q24 39 65 39L68 5Q94 20 97 42L126 51 156 16 146 59 156 89 124 69 85 81 67 109 61 84 23 78 49 65Z"
+          />
+          <circle cx="42" cy="53" r="4" fill="var(--paper)" />
+        </symbol>
+        <symbol id="wave" viewBox="0 0 160 120">
+          <path
+            fill="currentColor"
+            d="M3 100C45 73 30 8 92 8Q134 8 141 54C105 8 58 111 156 86Q95 122 3 100"
+          />
+        </symbol>
+        <symbol id="stone" viewBox="0 0 160 120">
+          <path
+            fill="currentColor"
+            d="M20 85Q5 60 51 28Q72 14 101 35Q155 55 137 89Q94 109 20 85"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <a href="./"
+        ><svg><use href="#fish" /></svg> ODD FISH</a
+      ><button id="rules">☰　게임 방법</button>
+    </header>
+    <main id="app"></main>
+    <dialog>
+      <button id="dismiss">닫기 ×</button>
+      <article></article>
+    </dialog>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>
