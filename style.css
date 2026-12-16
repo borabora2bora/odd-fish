@@ -154,31 +154,74 @@ h1 span {
     0 7px 14px #0004;
   vertical-align: middle;
 }
-.card.c {
+.card.c,
+.suit-key b:first-child {
   --paper: #ffedc7;
-  color: #ce4936;
+  --ink: #b23625;
 }
-.card.d {
-  --paper: #123c61;
-  color: #80ebdd;
+.card.d,
+.suit-key b:nth-child(2) {
+  --paper: #103b69;
+  --ink: #87f3ef;
 }
-.card.b {
-  --paper: #101723;
+.card.b,
+.suit-key b:last-child {
+  --paper: #090a0d;
+  --ink: #fff5df;
 }
-.card strong {
-  align-self: flex-start;
-  font-size: 1.5em;
-  line-height: 1;
+.card {
+  color: var(--ink);
+  border-color: var(--ink);
+  container-type: inline-size;
+}
+.suit-key {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.suit-key b {
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid;
+}
+.card .suit {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 5px;
+  font-size: clamp(11px, 17cqw, 16px);
+  font-weight: 800;
+  line-height: 1.6;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
 }
 .card svg {
-  width: 100%;
-  height: 55%;
   position: absolute;
-  top: 21%;
-  left: 0;
+  top: 29%;
+  left: 7%;
+  width: 86%;
+  height: 44%;
 }
 .card b {
-  font-size: 0.82em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  white-space: nowrap;
+  font-size: clamp(10px, 18cqw, 18px);
+  line-height: 1.22;
+}
+.card strong {
+  font-size: 1.48em;
+  line-height: 1;
+}
+.card.b strong {
+  font-size: 1em;
+  letter-spacing: 0;
 }
 .fan .card {
   width: 30%;
@@ -407,18 +450,6 @@ h3 {
     font-size: 19px;
   }
 }
-.card svg {
-  top: 27%;
-  height: 47%;
-  left: 5%;
-  width: 90%;
-}
-.card strong {
-  font-size: 1.24em;
-}
-.card.b strong {
-  font-size: 0.85em;
-}
 @media (max-width: 600px) {
   .seat {
     width: 26vw;
@@ -443,9 +474,6 @@ h3 {
   }
   .slot {
     font-size: 11px;
-  }
-  .card strong {
-    padding-left: 2px;
   }
 }
 .fan .card {
@@ -482,28 +510,6 @@ h3 {
   background: #83efcd12;
   border-color: #83efcd66;
 }
-.card.shark strong {
-  align-self: center;
-  font-size: 1em;
-  letter-spacing: 0;
-  border-radius: 20px;
-  padding: 0.2em 0.65em;
-  background: var(--ink);
-  color: var(--paper);
-}
-.shark.c {
-  --ink: #bc3729;
-  color: var(--ink);
-}
-.shark.d {
-  --ink: #91fff3;
-  color: var(--ink);
-}
-.shark.b {
-  --ink: #fff4dc;
-  --paper: #090a0d;
-  color: var(--ink);
-}
 .shark.unknown {
   --paper: #4d6073;
   --ink: white;
@@ -516,8 +522,8 @@ h3 {
     #425568 12px
   );
 }
-.card.shark b {
-  font-size: 1em;
+.card.unknown .suit {
+  font-size: clamp(10px, 16cqw, 15px);
 }
 .awards {
   display: flex;
@@ -559,7 +565,10 @@ h3 {
 }
 .win .card {
   outline: 3px solid #ffd461;
-  box-shadow: 0 0 20px #ffd46166;
+  box-shadow:
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px currentColor,
+    0 0 20px #ffd46166;
 }
 .total {
   font-size: 0.9em;
@@ -747,5 +756,26 @@ dialog:has(.guide) #dismiss {
   }
   .guide span {
     padding: 3px 8px;
+  }
+}
+.card:not(.b):not(.shark) svg {
+  top: 26%;
+  height: 34%;
+}
+.card:not(.b):not(.shark) b {
+  flex-direction: column;
+  gap: 1cqw;
+  font-size: clamp(10px, 17cqw, 17px);
+}
+.card:not(.b):not(.shark) strong {
+  font-size: 1.56em;
+}
+@media (max-width: 600px) {
+  .seat .card:not(.b):not(.shark) svg {
+    top: 27%;
+    height: 29%;
+  }
+  .seat .card:not(.b):not(.shark) strong {
+    font-size: 1.38em;
   }
 }

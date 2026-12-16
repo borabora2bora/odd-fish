@@ -65,7 +65,7 @@ $("#rules").onclick = () => {
     .join("");
   modal(`<div class="guide"><h2>게임 방법</h2>
 <p>각자 5장을 받고 한 판에 1장씩 동시에 내요. 한 라운드는 3판이고, 5라운드 후 총점이 가장 높은 사람이 이겨요.</p>
-<p>산호는 크림색, 심연은 남색이에요.</p>
+<p>카드 위쪽의 표시가 같으면 같은 색이에요. 문어는 변신한 숫자 카드의 색을 따라요.</p><div class="suit-key"><b>● 산호</b><b>▲ 심연</b><b>◆ 검정</b></div><p>검정 상어는 검정 표시가 있는 고래와 해일의 승리를 빼앗아요.</p>
 ${cards}
 <section><h3>같은 특수 카드 3장</h3>
 <p>문어 3장, 해일 3장, 상어 3장 중 하나가 나오면 다른 판정보다 먼저 적용해요.</p>
@@ -83,17 +83,19 @@ function card(c) {
     icon =
       { s: "shark", o: "oct", t: "wave", w: "whale" }[k] ||
       (val(c) ? "fish" : "stone");
-  let mark = num(c)
+  const face = c === "s" ? "unknown" : color(c);
+  const suit = { c: "● 산호", d: "▲ 심연", b: "◆ 검정", unknown: "? 비공개" }[
+    face
+  ];
+  const rank = num(c)
     ? val(c)
     : "ot".includes(k)
       ? ["주먹", "가위", "보"][c[1]]
-      : "✦";
-  let suit =
-    c === "s" ? "비공개" : { c: "산호", d: "심연", b: "검정" }[color(c)];
-  const shark = k === "s";
-  const face = c === "s" ? "unknown" : color(c);
-  if (shark) mark = c === "s" ? "?" : suit;
-  return `<span class="card ${face}${shark ? " shark" : ""}" aria-label="${suit} ${shark ? "" : mark} ${label(c)}"><strong>${mark}</strong><svg><use href="#${icon}"/></svg><b>${label(c)}</b></span>`;
+      : "";
+  return `<span class="card ${face}${k === "s" ? " shark" : ""}" aria-label="${suit.slice(2)} ${rank} ${label(c)}">
+    <span class="suit">${suit}</span>
+    <svg aria-hidden="true"><use href="#${icon}"/></svg>
+    <b>${rank !== "" ? `<strong>${rank}</strong>` : ""}${label(c)}</b></span>`;
 }
 function home() {
   app.innerHTML = `<div class="home"><section class="hero"><h1>ODD <span>FISH</span></h1><p>무리에 섞이면 삼켜진다. 홀로 헤엄쳐라!</p>
