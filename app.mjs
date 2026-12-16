@@ -8,7 +8,12 @@ import {
   val,
   num,
 } from "./game.mjs?recap=2";
-import { connect, valid } from "./net.mjs?recap=1";
+// Keep the first screen independent of online transport and Firebase.
+function valid(b) {
+  if (!/^\d{4}$/.test(b)) return false;
+  const m = +b.slice(0, 2), d = +b.slice(2);
+  return m > 0 && m <= 12 && d > 0 && d <= new Date(2000, m, 0).getDate();
+}
 const $ = (q) => document.querySelector(q),
   app = $("main");
 let session,
@@ -153,6 +158,7 @@ async function online(p) {
   app.innerHTML =
     '<p class="center">방장과 연결 중… <a href="./">돌아가기</a></p>';
   try {
+    const { connect } = await import("./net.mjs?recap=1");
     session = await connect(
       code,
       p,
