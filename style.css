@@ -462,3 +462,23 @@ h3 {
     margin: 0 -10px;
   }
 }
+.lobby-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  border-bottom: 1px solid #ffffff20;
+  overflow-wrap: anywhere;
+}
+.lobby-seat button {
+  padding: 8px 16px;
+  color: #ffab96;
+  font-size: 14px;
+}
+.add-bot {
+  margin: 16px auto 9px;
+  width: 100%;
+  color: #83efcd;
+  background: #83efcd12;
+  border-color: #83efcd66;
+}

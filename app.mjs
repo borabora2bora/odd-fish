@@ -1,5 +1,5 @@
-import { room, act, view, legal, color, label, val, num } from "./game.mjs";
-import { connect, valid } from "./net.mjs";
+import { room, act, view, color, label, val, num } from "./game.mjs?bots=1";
+import { connect, valid } from "./net.mjs?bots=1";
 const $ = (q) => document.querySelector(q),
   app = $("main");
 let session,
@@ -109,17 +109,10 @@ async function online(p) {
 }
 function practice(p) {
   let s = room(p);
-  for (let name of ["해초", "진주", "파도"])
-    act(s, { id: name, name, birth: "0601" }, "join");
+  for (let j = 0; j < 3; j++) act(s, p, "addbot");
   session = {
     send(m) {
       if (!act(s, p, m)) return;
-      for (;;) {
-        let bot = s.players.find((q, i) => i && legal(s, i).length);
-        if (!bot) break;
-        let options = legal(s, s.players.indexOf(bot));
-        act(s, bot, options[Math.floor(Math.random() * options.length)]);
-      }
       render(view(s, "me"), true);
     },
   };
@@ -130,6 +123,7 @@ function render(v, solo = false) {
     host = i === 0;
   let names = players.map(
     (name, j) =>
+      (v.bots?.[j] ? "🤖 " : "") +
       name.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
       (j == i ? " (나)" : ""),
   );
@@ -141,7 +135,9 @@ function render(v, solo = false) {
   if (phase === "lobby") {
     app.innerHTML =
       bar +
-      `<section class="panel center"><small>초대 코드</small><h2 class="code">${code}</h2><button id="copy">초대 링크 복사</button><h3>참가자 ${names.length} / 6</h3>${names.map((n, j) => "<p>" + n + (j ? "" : " · 방장") + "</p>").join("")}<p>방장은 게임이 끝날 때까지 이 창을 열어 두세요.</p>${names.length >= 3 ? action("start", "게임 시작") : "3명 이상 모이면 시작할 수 있어요."}</section>`;
+      `<section class="panel center"><small>초대 코드</small><h2 class="code">${code}</h2><button id="copy">초대 링크 복사</button><h3>참가자 ${names.length} / 6</h3>${names.map((n, j) => `<div class="lobby-seat"><span>${n}</span>${!j ? "<small>방장</small>" : v.bots?.[j] && host ? `<button data-m="drop${j}" aria-label="${n} 봇 빼기">빼기</button>` : ""}</div>`).join("")}
+${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabled" : ""}>＋ 자동플레이 봇 추가</button><small style="display:block">봇을 포함해 3~6명으로 시작할 수 있어요.</small>` : ""}
+<p>방장은 게임이 끝날 때까지 이 창을 열어 두세요.</p>${names.length >= 3 ? action("start", "게임 시작") : "3명 이상 모이면 시작할 수 있어요."}</section>`;
     $("#copy").onclick = async () => {
       try {
         await navigator.clipboard.writeText(location.href);

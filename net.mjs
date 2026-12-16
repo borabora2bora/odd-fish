@@ -1,4 +1,4 @@
-import { act, view, room } from "./game.mjs";
+import { act, view, room } from "./game.mjs?bots=1";
 import config from "./config.js";
 export function valid(b) {
   if (!/^\d{4}$/.test(b)) return false;
@@ -32,7 +32,9 @@ export async function connect(code, profile, show, error, transport) {
   let payload = (s) =>
     Object.fromEntries([
       ["state", JSON.stringify(s)],
-      ...s.players.map((p) => ["views/" + p.id, JSON.stringify(view(s, p.id))]),
+      ...s.players
+        .filter((p) => !p.bot)
+        .map((p) => ["views/" + p.id, JSON.stringify(view(s, p.id))]),
     ]);
   if (create) {
     let s = room({ ...profile, id });

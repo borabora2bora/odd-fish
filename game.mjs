@@ -126,10 +126,50 @@ export function legal(s, i) {
     ? h
     : h.filter((c) => c[0] != "o");
 }
+const botNames = ["해초", "진주", "파도", "산호", "소라"];
 export function act(s, p, move) {
+  if (!step(s, p, move)) return false;
+  // Finish all pending bot actions before publishing one snapshot to Firebase.
+  for (;;) {
+    const i = s.players.findIndex((q, j) => q.bot && legal(s, j).length);
+    if (i < 0) return true;
+    const bot = s.players[i],
+      v = view(s, bot.id);
+    let choices = v.allowed;
+    if (v.phase === "change") {
+      // Only evaluate visible cards. A face-down shark has no known color.
+      const wins = choices.filter(
+        (c) => judge(v.cards, { ...v.changes, [i]: c }).points[i],
+      );
+      if (wins.length) choices = wins;
+    }
+    if (!step(s, bot, choices[pick(choices.length)]))
+      throw Error("봇 카드 선택 오류");
+  }
+}
+function step(s, p, move) {
   let i = s.players.findIndex((x) => x.id === p.id),
     n = s.players.length;
-  if (move == "join" && s.phase == "lobby" && i < 0 && n < 6) s.players.push(p);
+  if (i === 0 && s.phase === "lobby" && move === "addbot" && n < 6) {
+    const k = botNames.findIndex(
+      (_, j) => !s.players.some((q) => q.id === "bot-" + j),
+    );
+    const date = new Date(Date.UTC(2025, 0, 1 + pick(365)));
+    s.players.push({
+      id: "bot-" + k,
+      bot: true,
+      name: botNames[k],
+      birth: date.toISOString().slice(5, 10).replace("-", ""),
+    });
+  } else if (
+    i === 0 &&
+    s.phase === "lobby" &&
+    /^drop[1-5]$/.test(move) &&
+    s.players[+move[4]]?.bot
+  ) {
+    s.players.splice(+move[4], 1);
+  } else if (move == "join" && s.phase == "lobby" && i < 0 && n < 6)
+    s.players.push(p);
   else if (
     move == "start" &&
     i === 0 &&
@@ -184,6 +224,7 @@ export function view(s, id) {
     ...rest,
     i,
     players: players.map((p) => p.name),
+    bots: players.map((p) => !!p.bot),
     hand: hands?.[i] || [],
     allowed: legal(s, i),
     cards: players.map((_, j) => {
