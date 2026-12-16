@@ -1,4 +1,4 @@
-import { act, view, room } from "./game.mjs?bots=1";
+import { act, view, room } from "./game.mjs?recap=1";
 import config from "./config.js";
 export function valid(b) {
   if (!/^\d{4}$/.test(b)) return false;

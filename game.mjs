@@ -222,6 +222,7 @@ export function view(s, id) {
   let { hands, players, plays, ...rest } = s;
   return {
     ...rest,
+    blocked: s.phase === "play" ? [] : s.blocked,
     i,
     players: players.map((p) => p.name),
     bots: players.map((p) => !!p.bot),
@@ -238,4 +239,124 @@ export function view(s, id) {
             : c;
     }),
   };
+}
+
+// Build the recap from the revealed table only. Reuse the actual adjudicator
+// with shark colors masked to identify who led before the final reveal.
+export function explain(v, names = v.players) {
+  if (v.phase !== "result" || !v.result) return [];
+  const { cards: a, changes, blocked, result: r } = v;
+  const lines = [];
+  const add = (title, text) => lines.push([title, text]);
+  const suit = (c) => ({ c: "산호", d: "심연", b: "검정" })[color(c)];
+  const fish = (c) => suit(c) + " " + val(c) + " " + label(c);
+  const hand = (c) => ["주먹", "가위", "보"][c[1]];
+  const b = a.map((c, i) => changes[i] || c);
+  const trio = triple(a);
+  if (trio) {
+    const kind = label(a[trio[0]]);
+    add(
+      "세 장 동시",
+      `${kind} 카드 3장이 한꺼번에 나와 바로 판정했어요. ${a.length === 3 ? "세 명 모두 같은 종류를 내서 무효예요." : "이 카드를 내지 않은 사람만 각 5점을 받아요."}`,
+    );
+  } else {
+    for (const i of blocked)
+      add(
+        "변신 실패",
+        `${names[i]} 님은 바꿀 숫자가 없어 문어를 뒤집었어요. 이 문어는 판정에서 빠져요.`,
+      );
+    const oct = order(a, blocked);
+    for (const i of oct) {
+      const turn =
+        oct.length === 2
+          ? i === oct[0]
+            ? "가위바위보에서 져서 먼저 "
+            : "상대의 변신을 보고 "
+          : "";
+      add(
+        "문어 변신",
+        `${names[i]} 님의 문어(${hand(a[i])})가 ${turn}${fish(b[i])} 카드로 변신했어요.`,
+      );
+    }
+    const before = judge(
+      a.map((c) => (c.startsWith("s") ? "s" : c)),
+      changes,
+    );
+    const lead = before.points.findIndex(Boolean);
+    const waves = group(a, "t"),
+      sharks = group(a, "s");
+    if (waves.length === 2) {
+      const loser = waves.find((i) => i !== lead);
+      add(
+        "해일 대결",
+        `해일 두 장이 만나 발동했어요. ${names[lead]} 님의 ${hand(a[lead])} 카드가 ${names[loser]} 님의 ${hand(a[loser])} 카드를 이겼어요.`,
+      );
+    } else if (lead >= 0 && a[lead].startsWith("t")) {
+      add(
+        "해일 발동",
+        `${a.includes("w") ? "고래가 함께 나와" : "변신 전 문어도 특수 카드로 세기 때문에"} ${names[lead]} 님의 해일이 숫자보다 앞서요.`,
+      );
+    } else if (lead >= 0 && a[lead] === "w") {
+      add(
+        "고래 판정",
+        `해일도 돌멩이도 없어서 ${names[lead]} 님의 고래가 앞서요. 숫자가 아무리 커도 고래를 이길 수 없어요.`,
+      );
+    } else {
+      if (waves.length)
+        add(
+          "해일 불발",
+          "다른 해일이나 고래, 변신 가능한 문어가 없어서 가장 작은 단독 숫자를 찾아요.",
+        );
+      if (a.includes("w"))
+        add(
+          "고래 실패",
+          `${names[b.findIndex((c) => num(c) && val(c) === 0)]} 님의 돌멩이(0)가 고래를 막았어요.`,
+        );
+      const counts = new Map();
+      b.forEach((c, i) => {
+        if (num(c))
+          counts.set(val(c), [...(counts.get(val(c)) || []), names[i]]);
+      });
+      for (const [n, who] of counts)
+        if (who.length > 1)
+          add(
+            "중복 탈락",
+            `${who.join(", ")} 님이 낸 ${n} 카드가 ${who.length}장이라 모두 빠져요.`,
+          );
+      if (lead < 0)
+        add(
+          "무효판",
+          "이길 숫자가 남지 않았어요." +
+            (sharks.length ? " 상어도 가로챌 승리가 없어요." : ""),
+        );
+      else {
+        const unique = [...counts]
+          .filter(([, who]) => who.length === 1)
+          .map(([n]) => n)
+          .sort((x, y) => x - y);
+        add(
+          "숫자 비교",
+          `${unique.length === 1 ? "하나만 나온 숫자는 " + val(b[lead]) + "뿐이에요." : unique.join(" · ") + " 중 가장 " + (waves.length ? "작은 " : "큰 ") + val(b[lead]) + " 카드가 남았어요."} ${names[lead]} 님의 ${fish(b[lead])} 카드가 앞서요.`,
+        );
+      }
+    }
+    if (lead >= 0 && sharks.length) {
+      const winner = r.points.findIndex(Boolean),
+        shade = suit(b[lead]);
+      add(
+        "상어 공개",
+        sharks.includes(winner)
+          ? `${names[winner]} 님의 ${shade} 상어가 ${names[lead]} 님의 카드와 같은 색이라 승리를 가로채고 3점을 받아요.`
+          : `공개된 상어(${sharks.map((i) => suit(a[i])).join(" · ")}) 중 ${shade} 상어가 없어 ${names[lead]} 님이 그대로 이겨요.`,
+      );
+    }
+  }
+  if (!r.points.some(Boolean))
+    add(
+      "해류",
+      r.start == null
+        ? "세 번째 판이라 해류 없이 라운드를 마쳐요."
+        : `생일 순서에 따라 ${names[r.start]} 님부터 왼쪽 손패에서 한 장씩 무작위로 뽑았어요.`,
+    );
+  return lines;
 }

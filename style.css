@@ -603,3 +603,63 @@ h3 {
     }
   }
 }
+.recap {
+  border: 1px solid #86dcce45;
+  background: #0b2b3b;
+  border-radius: 18px;
+  text-align: left;
+  padding: 16px 20px;
+  margin: 0 auto 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.recap h3 {
+  margin: 0 0 8px;
+  color: #fff2d4;
+  font-size: 17px;
+}
+.recap ol {
+  list-style: none;
+  counter-reset: step;
+  padding: 0;
+  margin: 0;
+}
+.recap li {
+  position: relative;
+  counter-increment: step;
+  padding-left: 32px;
+  color: #e2eff2;
+  font-size: 15px;
+}
+.recap li + li {
+  margin-top: 10px;
+}
+.recap li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: #214c59;
+  color: #9df1e0;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+.recap b {
+  color: #83efcd;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .recap {
+    padding: 12px 14px;
+  }
+  .recap li {
+    font-size: 14px;
+  }
+}

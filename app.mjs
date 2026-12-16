@@ -1,5 +1,14 @@
-import { room, act, view, color, label, val, num } from "./game.mjs?bots=1";
-import { connect, valid } from "./net.mjs?bots=1";
+import {
+  explain,
+  room,
+  act,
+  view,
+  color,
+  label,
+  val,
+  num,
+} from "./game.mjs?recap=1";
+import { connect, valid } from "./net.mjs?recap=1";
 const $ = (q) => document.querySelector(q),
   app = $("main");
 let session,
@@ -187,10 +196,14 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
           : phase === "reveal"
             ? "잠시 후 상어 색을 공개합니다"
             : r.why;
-    if (r && !r.points.some(Boolean))
-      msg =
-        "무효판 · " +
-        (r.start == null ? "해류 없음" : names[r.start] + "부터 해류 적용");
+    const recap = r
+      ? `<section class="recap" aria-label="이번 판 해설"><h3>이번 판 해설</h3><ol>${explain(
+          v,
+          names,
+        )
+          .map(([title, line]) => `<li><b>${title}</b> ${line}</li>`)
+          .join("")}</ol></section>`
+      : "";
     const awards = names.flatMap((name, j) =>
       r?.points[j] ? [`<span>${name} <b>+${r.points[j]}점</b></span>`] : [],
     );
@@ -199,11 +212,12 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
       : `<div role="status" class="awards ${awards.length ? "" : "draw"}"><strong>${awards.length ? "★ 이번 판 득점" : "무효판 · 득점 없음"}</strong>${awards.join("")}</div>`;
     const seats = names.map((n, j) => {
       const gain = r?.points[j];
-      const note = v.blocked.includes(j)
-        ? "뒤집힌 문어"
-        : v.changes[j]
-          ? "문어 변신"
-          : "";
+      const note =
+        phase !== "play" && v.blocked.includes(j)
+          ? "뒤집힌 문어"
+          : v.changes[j]
+            ? "문어 변신"
+            : "";
       return `<div class="seat ${gain ? "win" : ""}"><div>${n}</div>
         ${card(v.changes[j] || v.cards[j])}
         <div class="total">${gain ? `<b class="gain">+${gain}점</b>` : ""}누적 ${scores[j]}점</div>
@@ -213,7 +227,7 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
       bar +
       summary +
       `<div class="table">${seats.join("")}</div>
-<section class="center"><h3 class="accent">${msg}</h3>${v.round > 5 ? "우승 후보 " + v.eligible.map((j) => names[j]).join(", ") + "<br>" : ""}${r ? action("next", v.turn === 3 ? (v.round >= 5 ? "최종 점수 확인" : "다음 라운드") : "다음 판") : ""}</section>
+<section class="center">${recap || `<h3 class="accent">${msg}</h3>`}${v.round > 5 ? "우승 후보 " + v.eligible.map((j) => names[j]).join(", ") + "<br>" : ""}${r ? action("next", v.turn === 3 ? (v.round >= 5 ? "최종 점수 확인" : "다음 라운드") : "다음 판") : ""}</section>
 <h3>내 손패 <small>${v.hand.length}장</small></h3><div class="hand">${v.hand.map((c) => `<button data-m="${c}" ${v.allowed.includes(c) ? "" : "disabled"}>${card(c)}</button>`).join("")}</div>`;
   }
   $("#exit").onclick = async () => {
