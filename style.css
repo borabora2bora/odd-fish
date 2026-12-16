@@ -189,14 +189,13 @@ h1 span {
   border: 1px solid;
 }
 .card .suit {
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 5px;
-  font-size: clamp(11px, 17cqw, 16px);
-  font-weight: 800;
-  line-height: 1.6;
-  width: 100%;
-  text-align: center;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  color: var(--ink);
+  border-radius: 1em;
+  font-size: clamp(9px, 13cqw, 12px);
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0 0.65em;
   white-space: nowrap;
 }
 .card svg {
@@ -522,9 +521,7 @@ h3 {
     #425568 12px
   );
 }
-.card.unknown .suit {
-  font-size: clamp(10px, 16cqw, 15px);
-}
+
 .awards {
   display: flex;
   align-items: center;
