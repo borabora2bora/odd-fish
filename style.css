@@ -663,3 +663,89 @@ h3 {
     font-size: 14px;
   }
 }
+dialog:has(.guide) {
+  padding: 0;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+}
+dialog:has(.guide) #dismiss {
+  position: sticky;
+  top: 10px;
+  margin: 10px 16px 0 0;
+  background: #17394c;
+  z-index: 1;
+  padding: 9px 14px;
+}
+.guide {
+  --pad: clamp(16px, 5vw, 28px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  padding: 0 var(--pad) 22px;
+  font-size: 15px;
+  line-height: 1.62;
+}
+.guide h2 {
+  position: sticky;
+  top: 0;
+  background: #0b293a;
+  padding: 14px var(--pad);
+  margin: 0 calc(-1 * var(--pad)) 12px;
+  font-size: 21px;
+  border-bottom: 1px solid #ffffff20;
+}
+.guide p {
+  margin: 6px 0 0;
+  color: #e0ebef;
+}
+.guide section {
+  border-top: 1px solid #ffffff21;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.guide h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: #83efcd;
+  font-size: 17px;
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+.guide svg {
+  height: 26px;
+  width: 30px;
+  --paper: #0b293a;
+}
+.guide small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.guide span {
+  margin-left: auto;
+  background: #ffd461;
+  color: #37230b;
+  font-size: 13px;
+  border-radius: 16px;
+  padding: 3px 11px;
+}
+.guide a {
+  display: block;
+  text-align: center;
+  margin-top: 18px;
+  padding: 12px;
+  background: #163f50;
+  border-radius: 12px;
+}
+@media (max-width: 365px) {
+  .guide h3 {
+    gap: 5px;
+    font-size: 16px;
+  }
+  .guide small {
+    font-size: 12px;
+  }
+  .guide span {
+    padding: 3px 8px;
+  }
+}
