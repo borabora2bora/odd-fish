@@ -776,3 +776,20 @@ dialog:has(.guide) #dismiss {
     font-size: 1.38em;
   }
 }
+.card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gesture {
+  margin-right: auto;
+  color: #ffca73;
+  font-size: clamp(10px, 17cqw, 17px);
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.card .gesture + .suit {
+  padding-inline: 0.32em;
+}

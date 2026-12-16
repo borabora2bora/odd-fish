@@ -93,9 +93,9 @@ function card(c) {
       ? ["주먹", "가위", "보"][c[1]]
       : "";
   return `<span class="card ${face}${k === "s" ? " shark" : ""}" aria-label="${suit.slice(2)} ${rank} ${label(c)}">
-    <span class="suit">${suit}</span>
+    <span class="card-top">${"ot".includes(k) ? `<span class="gesture">${rank}</span>` : ""}<span class="suit">${suit}</span></span>
     <svg aria-hidden="true"><use href="#${icon}"/></svg>
-    <b>${rank !== "" ? `<strong>${rank}</strong>` : ""}${label(c)}</b></span>`;
+    <b>${num(c) ? `<strong>${rank}</strong>` : ""}${label(c)}</b></span>`;
 }
 function home() {
   app.innerHTML = `<div class="home"><section class="hero"><h1>ODD <span>FISH</span></h1><p>무리에 섞이면 삼켜진다. 홀로 헤엄쳐라!</p>
