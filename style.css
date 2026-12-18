@@ -793,3 +793,19 @@ dialog:has(.guide) #dismiss {
 .card .gesture + .suit {
   padding-inline: 0.32em;
 }
+.lead-tag {
+  display: inline-block;
+  background: #80eed4;
+  color: #052437;
+  border-radius: 6px;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.finish {
+  text-align: center;
+  font-weight: 800;
+  color: #ffdf86;
+  font-size: clamp(20px, 5vw, 32px);
+  margin: 1rem auto;
+  overflow-wrap: anywhere;
+}

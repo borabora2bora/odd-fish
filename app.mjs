@@ -7,7 +7,7 @@ import {
   label,
   val,
   num,
-} from "./game.mjs?recap=2";
+} from "./game.mjs?lead=1";
 // Keep the first screen independent of online transport and Firebase.
 function valid(b) {
   if (!/^\d{4}$/.test(b)) return false;
@@ -69,7 +69,11 @@ $("#rules").onclick = () => {
     )
     .join("");
   modal(`<div class="guide"><h2>게임 방법</h2>
-<p>각자 5장을 받고 한 판에 1장씩 동시에 내요. 한 라운드는 3판이고, 5라운드 후 총점이 가장 높은 사람이 이겨요.</p>
+<p>각자 5장씩 받고 한 판에 1장씩 내요. 3판마다 다시 섞어 나눠요. <b>10점을 넘으면 즉시 승리</b>해요. 정확히 10점이면 계속해요.</p>
+<section><h3>선과 카드 제출</h3>
+<p>첫 판과 무효판·같은 특수 카드 3장 직후에는 모두 동시에 내요. 그 외에는 직전 승자가 선이에요. 선이 이기면 오른쪽 사람(입장순 직전)이 다음 선이에요. 라운드가 바뀌어도 이어져요.</p>
+<p>선은 숫자나 문어를 먼저 공개해요. 나머지는 그 카드를 보고 동시에 내요. 문어는 모두 낸 뒤 변신해요.</p>
+<p>선에게 숫자가 없으면 남은 더미에서 숫자가 나올 때까지 뽑고, 중간에 나온 특수 카드는 버려요.</p></section>
 <p>카드 위쪽의 표시가 같으면 같은 색이에요. 문어는 변신한 숫자 카드의 색을 따라요.</p><div class="suit-key"><b>● 산호</b><b>▲ 심연</b><b>◆ 검정</b></div><p>검정 상어는 검정 표시가 있는 고래와 해일의 승리를 빼앗아요.</p>
 ${cards}
 <section><h3>같은 특수 카드 3장</h3>
@@ -77,8 +81,8 @@ ${cards}
 <p><strong class="accent">3인 게임 · 무효판</strong><br>세 명이 모두 같은 종류를 냈으므로 전원 0점이에요.</p>
 <p><strong class="accent">4~6인 게임 · 나머지만 각 5점</strong><br>그 카드를 낸 세 명은 0점이고, 다른 사람만 5점씩 받아요.</p></section>
 <section><h3>무효판과 해류</h3><p>승자가 없으면 다음 생일이 가장 가까운 사람부터 입장순으로 왼쪽 사람의 손패에서 1장씩 무작위로 뽑아요. 세 번째 판에는 해류가 없어요.</p></section>
-<section><h3>동점과 연장전</h3><p>공동 1위가 나오면 모두 한 라운드를 더 진행하고, 동점자끼리 점수를 비교해요.</p></section>
-<a href="rules.pdf" target="_blank">전체 룰카드와 판정 예시 보기 ↗</a></div>`);
+<section><h3>여러 명이 10점을 넘으면</h3><p>같은 판에 여러 명이 10점을 넘으면 최고점이 이겨요. 최고점이 같으면 한 판 더 진행해요.</p></section>
+<a href="rules.pdf?lead=1" target="_blank">전체 룰카드와 판정 예시 보기 ↗</a></div>`);
   $("dialog").scrollTop = 0;
 };
 function card(c) {
@@ -104,7 +108,7 @@ function card(c) {
 }
 function home() {
   app.innerHTML = `<div class="home"><section class="hero"><h1>ODD <span>FISH</span></h1><p>무리에 섞이면 삼켜진다. 홀로 헤엄쳐라!</p>
-<div class="fan">${card("c7") + card("o0") + card("d9")}</div><div class="meta">3–6명　·　약 20분　·　5라운드</div></section>
+<div class="fan">${card("c7") + card("o0") + card("d9")}</div><div class="meta">3–6명　·　약 25분　·　11점 이상 승리</div></section>
 <form class="panel"><h2>게임 시작</h2><nav><button type="button" id="create">방 만들기</button><button type="button" id="join">방 참가</button></nav>
 <label>닉네임<input id="nick" maxlength="12" placeholder="이름을 입력하세요" autocomplete="nickname" required></label>
 <label>생일 <small>· 해류 순서 결정</small><input id="birth" inputmode="numeric" maxlength="4" placeholder="월일 4자리 (예시 0315)" required></label>
@@ -158,7 +162,7 @@ async function online(p) {
   app.innerHTML =
     '<p class="center">방장과 연결 중… <a href="./">돌아가기</a></p>';
   try {
-    const { connect } = await import("./net.mjs?recap=1");
+    const { connect } = await import("./net.mjs?lead=1");
     session = await connect(
       code,
       p,
@@ -193,7 +197,8 @@ function render(v, solo = false, revealed = false) {
   // Show the same face-down shark even if no octopus needed a turn.
   if (
     !revealed &&
-    v.phase === "result" &&
+    ["result", "end"].includes(v.phase) &&
+    v.result &&
     v.cards.some((c) => c.startsWith("s"))
   ) {
     const finalView = v;
@@ -214,7 +219,7 @@ function render(v, solo = false, revealed = false) {
       name.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
       (j == i ? " (나)" : ""),
   );
-  let bar = `<div class="bar"><b>${solo ? "연습 모드" : code}　${v.round ? "R " + v.round + (v.round > 5 ? " 연장" : " / 5") + "　·　" + v.turn + " / 3판" : ""}</b><button id="exit">${host && !solo ? "방 종료" : "나가기"}</button></div>`;
+  let bar = `<div class="bar"><b>${solo ? "연습 모드" : code}　${v.round ? "R " + v.round + "　·　" + v.turn + " / 3판" : ""}</b><button id="exit">${host && !solo ? "방 종료" : "나가기"}</button></div>`;
   let action = (m, t) =>
     host
       ? `<button class="primary" data-m="${m}">${t}</button>`
@@ -233,23 +238,29 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
         prompt("초대 링크", location.href);
       }
     };
-  } else if (phase === "end") {
+  } else if (phase === "end" && !r) {
     app.innerHTML =
       bar +
       `<section class="panel center"><h2>🏆 ${names[v.eligible[0]]} 우승!</h2>${names.map((name, j) => "<p>" + name + "　" + scores[j] + "점</p>").join("")}${action("start", "한 게임 더")}</section>`;
   } else {
     let msg =
-      phase === "play"
-        ? v.cards[i]
-          ? "제출 완료 · 다른 사람을 기다려요"
-          : "낼 카드를 선택하세요"
-        : phase === "change"
-          ? queue[0] === i
-            ? "문어를 바꿀 숫자를 고르세요"
-            : names[queue[0]] + " 님이 문어 변신 중"
-          : phase === "reveal"
-            ? "잠시 후 상어 색을 공개합니다"
-            : r.why;
+      phase === "lead"
+        ? i === v.leader
+          ? "선입니다 · 숫자나 문어를 먼저 내세요"
+          : names[v.leader] + " 님이 먼저 카드를 내요"
+        : phase === "play"
+          ? v.cards[i]
+            ? "제출 완료 · 다른 사람을 기다려요"
+            : v.leader != null
+              ? "선의 카드를 보고 한 장을 내세요"
+              : "낼 카드를 선택하세요"
+          : phase === "change"
+            ? queue[0] === i
+              ? "문어를 바꿀 숫자를 고르세요"
+              : names[queue[0]] + " 님이 문어 변신 중"
+            : phase === "reveal"
+              ? "잠시 후 상어 색을 공개합니다"
+              : r.why;
     const recap = r
       ? `<section class="recap" aria-label="이번 판 해설"><h3>이번 판 해설</h3><ol>${explain(
           v,
@@ -272,16 +283,22 @@ ${host ? `<button class="add-bot" data-m="addbot" ${names.length === 6 ? "disabl
           : v.changes[j]
             ? "문어 변신"
             : "";
-      return `<div class="seat ${gain ? "win" : ""}"><div>${n}</div>
+      return `<div class="seat ${gain ? "win" : ""}"><div>${j === v.leader ? '<b class="lead-tag">선</b> ' : ""}${n}</div>
         ${card(v.changes[j] || v.cards[j])}
         <div class="total">${gain ? `<b class="gain">+${gain}점</b>` : ""}누적 ${scores[j]}점</div>
         ${note ? `<small>${note}</small>` : ""}</div>`;
     });
     app.innerHTML =
       bar +
+      (phase === "end"
+        ? `<div class="finish">🏆 ${names[v.champion]} 우승 · ${scores[v.champion]}점</div>`
+        : "") +
       summary +
       `<div class="table">${seats.join("")}</div>
-<section class="center">${recap || `<h3 class="accent">${msg}</h3>`}${v.round > 5 ? "우승 후보 " + v.eligible.map((j) => names[j]).join(", ") + "<br>" : ""}${r ? action("next", v.turn === 3 ? (v.round >= 5 ? "최종 점수 확인" : "다음 라운드") : "다음 판") : ""}</section>
+<section class="center">${recap || `<h3 class="accent">${msg}</h3>`}${r && phase !== "end" ? `<p>${v.tied ? "최고점 동점 · 한 판 더<br>" : ""}${v.nextLeader == null ? "다음 판은 모두 동시에 내요" : (v.leader != null && r.points[v.leader] ? "선이 이겨 오른쪽으로 이동 · " : "") + "다음 선은 " + names[v.nextLeader] + " 님이에요"}</p>` : ""}
+${phase === "end" ? action("start", "한 게임 더") : r ? action("next", v.turn === 3 ? "다음 라운드" : "다음 판") : ""}
+${!r && v.drew && v.leader === i ? "<small>선에게 숫자 카드 1장을 보충했어요.</small>" : ""}
+${!r && v.noLeadCard ? "<small>더미에 숫자가 없어 모두 동시에 내요.</small>" : ""}</section>
 <h3>내 손패 <small>${v.hand.length}장</small></h3><div class="hand">${v.hand.map((c) => `<button data-m="${c}" ${v.allowed.includes(c) ? "" : "disabled"}>${card(c)}</button>`).join("")}</div>`;
   }
   $("#exit").onclick = async () => {

@@ -12,6 +12,9 @@ export const label = (c) =>
   num(c) ? names[val(c)] : { s: "상어", w: "고래", o: "문어", t: "해일" }[c[0]];
 const pick = (n) => Math.floor(Math.random() * n);
 export function deal(n, d) {
+  return roundDeal(n, d).hands;
+}
+function roundDeal(n, d) {
   if (!d) {
     d = [...deck];
     for (let i = d.length - 1; i; i--) {
@@ -28,7 +31,7 @@ export function deal(n, d) {
       let c = d.shift();
       if (num(c)) h.push(c);
     }
-  return hands;
+  return { hands, pile: d };
 }
 export function first(players, date = new Date()) {
   let today = (date.getMonth() + 1) * 100 + date.getDate();
@@ -105,12 +108,31 @@ function begin(s) {
   if (s.turn === 3) {
     s.turn = 0;
     s.round++;
-    s.hands = deal(s.players.length);
+    Object.assign(s, roundDeal(s.players.length));
+  }
+  s.leader = s.nextLeader ?? null;
+  s.nextLeader = null;
+  s.noLeadCard = false;
+  s.drew = false;
+  if (s.leader != null && !s.hands[s.leader].some(num)) {
+    while (s.pile?.length) {
+      const c = s.pile.shift();
+      if (num(c)) {
+        s.hands[s.leader].push(c);
+        s.drew = true;
+        break;
+      }
+    }
+    // With no qualifying card left, resume simultaneous play.
+    if (!s.drew) {
+      s.leader = null;
+      s.noLeadCard = true;
+    }
   }
   s.turn++;
   s.batch = s.rev + 1;
   Object.assign(s, {
-    phase: "play",
+    phase: s.leader == null ? "play" : "lead",
     plays: {},
     changes: {},
     blocked: [],
@@ -120,6 +142,8 @@ function begin(s) {
 }
 export function legal(s, i) {
   let h = s.hands?.[i] || [];
+  if (s.phase === "lead")
+    return i === s.leader ? h.filter((c) => num(c) || c.startsWith("o")) : [];
   if (s.phase == "change" && s.queue[0] == i) return h.filter(num);
   if (s.phase != "play" || s.plays[i]) return [];
   return h.some(num) || h.every((c) => c[0] == "o")
@@ -180,19 +204,20 @@ function step(s, p, move) {
       round: 0,
       turn: 3,
       scores: s.players.map(() => 0),
-      eligible: s.players.map((_, j) => j),
+      champion: null,
+      nextLeader: null,
+      tied: false,
     });
     begin(s);
   } else if (move == "next" && i === 0 && s.phase == "result") {
-    if (s.turn == 3 && s.round >= 5) {
-      let best = Math.max(...s.eligible.map((j) => s.scores[j]));
-      s.eligible = s.eligible.filter((j) => s.scores[j] == best);
-      if (s.eligible.length == 1) s.phase = "end";
-    }
-    if (s.phase != "end") begin(s);
+    begin(s);
   } else if (legal(s, i).includes(move)) {
     let h = s.hands[i];
     h.splice(h.indexOf(move), 1);
+    if (s.phase === "lead") {
+      s.phase = "play";
+      s.batch = s.rev + 1;
+    }
     if (s.phase == "play") {
       s.plays[i] = move;
       if (move[0] == "o" && !h.some(num)) s.blocked.push(i);
@@ -208,6 +233,21 @@ function step(s, p, move) {
       s.phase = "result";
       let r = (s.result = judge(Object.values(s.plays), s.changes));
       s.scores = s.scores.map((v, j) => v + r.points[j]);
+      const high = Math.max(...s.scores);
+      s.tied =
+        high > 10 && s.scores.indexOf(high) !== s.scores.lastIndexOf(high);
+      if (high > 10 && !s.tied) {
+        s.phase = "end";
+        s.champion = s.scores.indexOf(high);
+      } else {
+        const winner = r.points.findIndex(Boolean);
+        s.nextLeader =
+          winner < 0 || triple(Object.values(s.plays))
+            ? null
+            : winner === s.leader
+              ? (winner + n - 1) % n
+              : winner;
+      }
       if (!r.points.some(Boolean) && s.turn < 3) {
         r.start = first(s.players);
         current(s.hands, r.start);
@@ -219,7 +259,7 @@ function step(s, p, move) {
 }
 export function view(s, id) {
   let i = s.players.findIndex((p) => p.id == id);
-  let { hands, players, plays, ...rest } = s;
+  let { hands, players, plays, pile, ...rest } = s;
   return {
     ...rest,
     blocked: s.phase === "play" ? [] : s.blocked,
@@ -232,7 +272,7 @@ export function view(s, id) {
       let c = plays?.[j];
       return !c
         ? ""
-        : s.phase == "play"
+        : s.phase == "play" && j !== s.leader
           ? "?"
           : s.phase == "change" && c.startsWith("s")
             ? "s"
@@ -244,7 +284,7 @@ export function view(s, id) {
 // Build the recap from the revealed table only. Reuse the actual adjudicator
 // with shark colors masked to identify who led before the final reveal.
 export function explain(v, names = v.players) {
-  if (v.phase !== "result" || !v.result) return [];
+  if (!["result", "end"].includes(v.phase) || !v.result) return [];
   const { cards: a, changes, blocked, result: r } = v;
   const lines = [];
   const add = (title, text) => lines.push([title, text]);
